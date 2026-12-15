@@ -62,8 +62,11 @@ jobs:
           AWS_EC2_METADATA_DISABLED: 'true'
           AWS_MAX_ATTEMPTS: '10'
           AWS_RETRY_MODE: adaptive
+          AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
         run: |
           aws configure set default.s3.max_concurrent_requests 4
+          aws configure set default.s3.multipart_threshold 200MB
+          aws configure set default.s3.multipart_chunksize 100MB
           for attempt in 1 2 3 4 5; do
             echo "sync attempt ${attempt}"
             if aws s3 sync output/res "s3://${{ secrets.R2_BUCKET }}/res" \
