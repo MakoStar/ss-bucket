@@ -231,14 +231,19 @@ export function prepareRegionPlatform(
   runFetcher(bin, metaArgs(region, platform, patterns, true), cwd, verbose);
   const out = path.join(cwd, 'output');
   const metadataDir = path.join(out, 'Metadata', region, platform);
+  const unpackDir = path.join(out, 'Unpack', region, platform);
+  const pick = (name: string): string => {
+    const unpacked = path.join(unpackDir, name);
+    return fs.existsSync(unpacked) ? unpacked : path.join(metadataDir, name);
+  };
   return {
     region,
     platform,
     manifestJson: path.join(out, 'Manifest', region, `${platform}_resource_manifest.json`),
     rootMani: path.join(metadataDir, `ss_${platform}.mani`),
     metadataDir,
-    graphBundle: path.join(out, 'Unpack', region, platform, `${platform}.unity3d`),
-    resMetaBundle: path.join(out, 'Unpack', region, platform, 'res_meta.unity3d'),
+    graphBundle: pick(`${platform}.unity3d`),
+    resMetaBundle: pick('res_meta.unity3d'),
   };
 }
 

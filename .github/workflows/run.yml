@@ -33,13 +33,6 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Restore cache (fetcher)
-        uses: actions/cache/restore@v6
-        with:
-          path: output/work
-          key: ss-work-default
-          restore-keys: ss-work-
-
       - name: Run pipeline
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -80,11 +73,3 @@ jobs:
           done
           echo "upload failed after retries"
           exit 1
-
-      - name: Save cache (fetcher)
-        if: always()
-        continue-on-error: true
-        uses: actions/cache/save@v6
-        with:
-          path: output/work
-          key: ss-work-${{ hashFiles('output/work/res_meta/**/*.mani', 'output/work/res_data/**/*.unity3d') }}
