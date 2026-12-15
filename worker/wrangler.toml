@@ -1,0 +1,8 @@
+name = "ssr"
+pages_build_output_dir = "."
+compatibility_date = "2026-10-26"
+compatibility_flags = ["nodejs_compat"]
+
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "ss-pkg"
