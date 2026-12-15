@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T12:07:09.169Z",
+  "generatedAt": "2026-12-15T13:28:29.396Z",
   "targetRegion": "CN",
   "sourceRegion": "JP",
   "targetsRegex": "^(char_|npc_|disc_|ui_)",
@@ -8,22 +8,22 @@
       "manifest": "work/win_manifest.json",
       "overlay": "res/win/ss_win.mani",
       "count": 152,
-      "bytes": 1691298920,
-      "sha256": "2f2ef6c377c5ab6fb79fbd60f8bd7a6fa1ef6f71d7422cf14770e482fd10405c"
+      "bytes": 1567097959,
+      "sha256": "b2e5dea4e02f8996d0eb7008bb43dd87f5e72cf048e079184ea3a4af06b981d9"
     },
     "and": {
       "manifest": "work/and_manifest.json",
       "overlay": "res/and/ss_and.mani",
       "count": 422,
-      "bytes": 1446136238,
-      "sha256": "3bc3a60d4ecbd77eb426eb4c1d5903dad538c0ea41db5aaf13dcf4ad72a19591"
+      "bytes": 1391172464,
+      "sha256": "a55a03507e7ca8a515399e52fda36ca944ee6b41b127901061d9ce3ee9a09cc2"
     },
     "ios": {
       "manifest": "work/ios_manifest.json",
       "overlay": "res/ios/ss_ios.mani",
       "count": 424,
-      "bytes": 1453592994,
-      "sha256": "5879cc925c04ef36c57b3fe1d0d66e15f54c021222fda8cef376eee114267c9d"
+      "bytes": 1394011636,
+      "sha256": "2fd90bf3fb184d124a58d73caf89557afb9042b11c827bf033598a065ddb30f6"
     }
   }
 }
