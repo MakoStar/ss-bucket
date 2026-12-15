@@ -13,7 +13,7 @@ async function handle(request, env) {
   const path = decodePath(url.pathname);
 
   if (!path) {
-    return text('ss-bucket resource gateway');
+    return text('Amber!!!');
   }
 
   const key = path.startsWith('res/') ? path : `res/${path}`;
