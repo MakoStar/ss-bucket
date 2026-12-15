@@ -60,12 +60,23 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_MAX_ATTEMPTS: '10'
+          AWS_RETRY_MODE: adaptive
         run: |
-          aws s3 sync output/res "s3://${{ secrets.R2_BUCKET }}/res" \
-            --endpoint-url "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
-            --region auto \
-            --delete \
-            --no-progress
+          aws configure set default.s3.max_concurrent_requests 4
+          for attempt in 1 2 3 4 5; do
+            echo "sync attempt ${attempt}"
+            if aws s3 sync output/res "s3://${{ secrets.R2_BUCKET }}/res" \
+              --endpoint-url "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
+              --region auto \
+              --delete \
+              --no-progress; then
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "upload failed after retries"
+          exit 1
 
       - name: Save cache (fetcher)
         if: always()
