@@ -45,30 +45,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm run pipeline --platforms "${{ inputs.platforms || 'win,and,ios' }}"
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: res-win
-          path: output/res/win
-          if-no-files-found: warn
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: res-and
-          path: output/res/and
-          if-no-files-found: warn
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: res-ios
-          path: output/res/ios
-          if-no-files-found: warn
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: manifest
-          path: work/
-          if-no-files-found: warn
-
       - name: Commit manifests
         run: |
           git config user.name github-actions[bot]
