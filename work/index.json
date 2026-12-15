@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-15T11:31:48.935Z",
+  "targetRegion": "CN",
+  "sourceRegion": "JP",
+  "targetsRegex": "^(char_|npc_|disc_|ui_)",
+  "platforms": {
+    "win": {
+      "manifest": "work/win_manifest.json",
+      "overlay": "res/win/ss_win.mani",
+      "count": 152,
+      "bytes": 1567097959,
+      "sha256": "b2e5dea4e02f8996d0eb7008bb43dd87f5e72cf048e079184ea3a4af06b981d9"
+    },
+    "and": {
+      "manifest": "work/and_manifest.json",
+      "overlay": "res/and/ss_and.mani",
+      "count": 422,
+      "bytes": 1391172464,
+      "sha256": "a55a03507e7ca8a515399e52fda36ca944ee6b41b127901061d9ce3ee9a09cc2"
+    },
+    "ios": {
+      "manifest": "work/ios_manifest.json",
+      "overlay": "res/ios/ss_ios.mani",
+      "count": 424,
+      "bytes": 1394011636,
+      "sha256": "2fd90bf3fb184d124a58d73caf89557afb9042b11c827bf033598a065ddb30f6"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+name: Sync manifest
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ss-bucket-sync
+  cancel-in-progress: false
+
+env:
+  NODE_OPTIONS: --max-old-space-size=4096
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restore cache (fetcher)
+        uses: actions/cache/restore@v6
+        with:
+          path: output/work
+          key: ss-work-default
+          restore-keys: ss-work-
+
+      - name: Backup previous res_meta
+        run: |
+          if [ -d output/work/res_meta ]; then
+            mkdir -p /tmp/old_res_meta
+            cp -r output/work/res_meta/. /tmp/old_res_meta/
+            echo "HAS_PREVIOUS_META=true" >> "$GITHUB_ENV"
+          else
+            echo "HAS_PREVIOUS_META=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Fetch latest manifests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm run pipeline --skip-download
+
+      - name: Compare res_meta changes
+        id: compare
+        run: |
+          if [ "$HAS_PREVIOUS_META" == "true" ]; then
+            if diff -rq /tmp/old_res_meta output/work/res_meta > /dev/null 2>&1; then
+              echo "manifest unchanged"
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "manifest changed"
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "manifest changed (no previous meta)"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dispatch run pipeline
+        if: steps.compare.outputs.changed == 'true'
+        uses: benc-uk/workflow-dispatch@v1
+        with:
+          repo: MakoStar/ss-bucket
+          workflow: run.yml
+          ref: main
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Save cache on change
+        if: steps.compare.outputs.changed == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: output/work
+          key: ss-work-${{ hashFiles('output/work/res_meta/**/*.mani') }}

@@ -1,0 +1,21 @@
+{
+  "name": "ss-bucket",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "null",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "pipeline": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "unity-asset-reader": "2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

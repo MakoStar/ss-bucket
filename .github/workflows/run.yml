@@ -1,0 +1,100 @@
+name: Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Comma separated platforms
+        required: false
+        default: win,and,ios
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ss-bucket-pipeline
+  cancel-in-progress: false
+
+env:
+  NODE_OPTIONS: --max-old-space-size=4096
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restore cache (fetcher)
+        uses: actions/cache/restore@v6
+        with:
+          path: output/work
+          key: ss-work-default
+          restore-keys: ss-work-
+
+      - name: Run pipeline
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm run pipeline --platforms "${{ inputs.platforms || 'win,and,ios' }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: res-win
+          path: output/res/win
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: res-and
+          path: output/res/and
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: res-ios
+          path: output/res/ios
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: manifest
+          path: work/
+          if-no-files-found: warn
+
+      - name: Commit manifests
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add work/*_manifest.json work/index.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update manifest"
+            git push
+          fi
+
+      - name: Upload to Cloudflare R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          aws s3 sync output/res "s3://${{ secrets.R2_BUCKET }}/res" \
+            --endpoint-url "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
+            --region auto \
+            --delete \
+            --no-progress
+
+      - name: Save cache (fetcher)
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: output/work
+          key: ss-work-${{ hashFiles('output/work/res_meta/**/*.mani', 'output/work/res_data/**/*.unity3d') }}
