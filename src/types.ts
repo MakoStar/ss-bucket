@@ -53,6 +53,7 @@ export interface PreparedRegion {
   platform: string;
   manifestJson: string;
   rootMani: string;
+  metadataDir: string;
   graphBundle: string;
   resMetaBundle: string;
 }

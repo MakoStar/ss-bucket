@@ -11,6 +11,7 @@ import { fail, head, humanBytes, info, succ } from './log.js';
 import { writeOverlay } from './overlay.js';
 import { computePlan, readDecodedManifest, readManiMeta, readRootMani } from './plan.js';
 import { parseResMeta } from './resmeta.js';
+import { synthesizeManifest } from './synth.js';
 import { ensureFetcher } from './tool.js';
 import type { CliOptions, Config, PlatformSummary } from './types.js';
 
@@ -129,6 +130,13 @@ async function run(): Promise<void> {
     const targetPrep = prepareRegionPlatform(bin, root, cfg, cfg.targetRegion, platform, opts.verbose);
     const sourcePrep = prepareRegionPlatform(bin, root, cfg, cfg.sourceRegion, platform, opts.verbose);
 
+    // 合成当前生效的完整清单（root mani + 补丁链）
+    const synthDir = path.join(root, cfg.workDir);
+    const targetSynthPath = path.join(synthDir, `${cfg.targetRegion}_synth_ss_${platform}.mani`);
+    const sourceSynthPath = path.join(synthDir, `${cfg.sourceRegion}_synth_ss_${platform}.mani`);
+    fs.writeFileSync(targetSynthPath, synthesizeManifest(targetPrep.metadataDir, platform), 'utf8');
+    fs.writeFileSync(sourceSynthPath, synthesizeManifest(sourcePrep.metadataDir, platform), 'utf8');
+
     const targetManifest = readDecodedManifest(targetPrep.manifestJson);
     const sourceManifest = readDecodedManifest(sourcePrep.manifestJson);
     info(`${platform}: decoded entries target ${targetManifest.size} source ${sourceManifest.size}`);
@@ -147,8 +155,28 @@ async function run(): Promise<void> {
       })}`,
     );
 
-    const sourceRows = readRootMani(sourcePrep.rootMani);
-    const targetMeta = readManiMeta(targetPrep.rootMani);
+    const sourceRows = readRootMani(sourceSynthPath);
+    const targetRows = readRootMani(targetSynthPath);
+
+    // 用合成清单剔除过期条目、补齐新资源并修正 hash
+    const applySynth = (manifest: ReturnType<typeof readDecodedManifest>, rows: ReturnType<typeof readRootMani>) => {
+      for (const file of [...manifest.keys()]) {
+        if (!file.endsWith('.unity3d')) continue;
+        const name = file.slice(0, -'.unity3d'.length);
+        if (!rows.has(name)) manifest.delete(file);
+      }
+      for (const [name, row] of rows) {
+        const file = `${name}.unity3d`;
+        const existing = manifest.get(file);
+        if (existing) manifest.set(file, { ...existing, hash: row.hash });
+        else manifest.set(file, { fileName: file, hash: row.hash, version: 0, additionalPath: '' });
+      }
+    };
+    applySynth(sourceManifest, sourceRows);
+    applySynth(targetManifest, targetRows);
+    info(`${platform}: synthesized rows target ${targetRows.size} source ${sourceRows.size}`);
+
+    const targetMeta = readManiMeta(targetSynthPath);
     const report = computePlan({
       config: cfg,
       platform,
