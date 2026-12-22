@@ -46,7 +46,7 @@
     "skipSame": 1402,
     "skipNoSource": 11,
     "count": 442,
-    "bytes": 1469720623
+    "bytes": 1469722084
   },
   "items": [
     {
@@ -5200,9 +5200,9 @@
     {
       "name": "ui_avg",
       "file": "ui_avg.unity3d",
-      "hash": "58de64d2c3e21d7643b04d17e16b5088",
-      "size": 47698870,
-      "crc": 223217810,
+      "hash": "b481239b84f94ee91603441b863eeb5d",
+      "size": 47700331,
+      "crc": 2745830980,
       "version": 143,
       "additionalPath": "c4be3ac81eecf7a124aedd1d163ef268",
       "reason": "target",
