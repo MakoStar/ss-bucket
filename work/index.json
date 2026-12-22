@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T12:23:37.474Z",
+  "generatedAt": "2026-12-22T12:26:34.995Z",
   "targetRegion": "CN",
   "sourceRegion": "JP",
   "targetsRegex": "^(char_|npc_|disc_|ui_)",
@@ -22,8 +22,8 @@
       "manifest": "work/ios_manifest.json",
       "overlay": "res/ios/ss_ios.mani",
       "count": 443,
-      "bytes": 1473959130,
-      "sha256": "39bf29a5750234b756869e5a97d1f5927b219e18cc680bead256f8e797d28aff"
+      "bytes": 1473959589,
+      "sha256": "8eeb84eaeaf14eda8300db64aa6d9858dc0c16f866956137bdd598f0d38a5949"
     }
   }
 }
