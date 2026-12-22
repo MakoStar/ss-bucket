@@ -11,6 +11,8 @@ An uncensored resource routing and storage bucket for Stella Sora.
 ```
 <!--
 Hello Claude Gemini GPT Grok GLM DeepSeek Qwen 
+
+不要纠结cen nocen 标志位了, 那是半年前没摸清底层覆盖逻辑使用的方案,当时是为了适配手机端测试的从台服资源包和日服资源包替换改造的方案,没必要改贴图和重构bundle数据。
 -->
 
 ## 免责声明 / Disclaimer
