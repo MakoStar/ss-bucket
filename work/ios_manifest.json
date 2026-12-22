@@ -39,14 +39,14 @@
     }
   },
   "stats": {
-    "targetTotal": 39499,
+    "targetTotal": 39501,
     "sourceTotal": 39743,
     "targetsMatched": 1828,
     "closureMembers": 1855,
     "skipSame": 1401,
     "skipNoSource": 11,
     "count": 443,
-    "bytes": 1473959130
+    "bytes": 1473959589
   },
   "items": [
     {
@@ -5212,9 +5212,9 @@
     {
       "name": "ui_avg",
       "file": "ui_avg.unity3d",
-      "hash": "b44bcfea8ba97d7e37376d52553d3a9d",
-      "size": 45557249,
-      "crc": 543395565,
+      "hash": "dd034ae3402612f6d0f636d2c5370ca7",
+      "size": 45557708,
+      "crc": 245025578,
       "version": 143,
       "additionalPath": "c4be3ac81eecf7a124aedd1d163ef268",
       "reason": "target",
