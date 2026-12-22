@@ -9,5 +9,5 @@
   "outputDir": "output",
   "resourceToolDir": "ResourceTool",
   "fetcherRepo": "MakoStar/ss-resource-fetcher",
-  "fetcherVersion": "latest"
+  "fetcherVersion": "v0.4.4-alpha.1"
 }
