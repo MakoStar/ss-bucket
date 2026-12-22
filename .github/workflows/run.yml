@@ -36,7 +36,7 @@ jobs:
       - name: Run pipeline
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm run pipeline --platforms "${{ inputs.platforms || 'win,and,ios' }}"
+        run: pnpm run pipeline --platforms "${{ inputs.platforms || 'win,and,ios' }}" --verbose
 
       - name: Commit manifests
         run: |
