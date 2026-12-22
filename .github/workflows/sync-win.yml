@@ -66,10 +66,14 @@ jobs:
           git config user.name github-actions[bot]
           git config user.email github-actions[bot]@users.noreply.github.com
           git add work/win_manifest.json
+          git checkout -- work/index.json work/ss_*.mani 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "chore: update win manifest"
-            git pull --rebase origin main
-            git push
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin main
+              if git push; then break; fi
+              sleep $((attempt * 5))
+            done
           fi
 
       - name: Dispatch index merge
