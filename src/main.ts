@@ -127,8 +127,8 @@ async function run(): Promise<void> {
   const platforms: Record<string, PlatformSummary> = {};
 
   for (const platform of cfg.platforms) {
-    const targetPrep = prepareRegionPlatform(bin, root, cfg, cfg.targetRegion, platform, opts.verbose);
-    const sourcePrep = prepareRegionPlatform(bin, root, cfg, cfg.sourceRegion, platform, opts.verbose);
+    const targetPrep = await prepareRegionPlatform(bin, root, cfg, cfg.targetRegion, platform, opts.verbose);
+    const sourcePrep = await prepareRegionPlatform(bin, root, cfg, cfg.sourceRegion, platform, opts.verbose);
 
     // 合成当前生效的完整清单（root mani + 补丁链）
     const synthDir = path.join(root, cfg.workDir);
@@ -198,7 +198,7 @@ async function run(): Promise<void> {
     ensureDir(metaDir);
 
     if (!opts.skipDownload) {
-      const { unpackDir } = downloadPlatform(
+      const { unpackDir } = await downloadPlatform(
         bin,
         root,
         cfg,

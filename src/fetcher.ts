@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -8,23 +8,29 @@ import { drain, info, step } from './log.js';
 import { latestLineManiPaths } from './synth.js';
 import type { DownloadResult, PreparedRegion } from './types.js';
 
-/** 执行抓取器命令并返回输出 */
-function runFetcher(bin: string, args: string[], cwd: string, verbose: boolean): string {
+/** 执行抓取器命令并流式输出日志 */
+async function runFetcher(bin: string, args: string[], cwd: string, verbose: boolean): Promise<string> {
   fs.mkdirSync(cwd, { recursive: true });
-  const res = spawnSync(bin, args, {
-    cwd,
-    encoding: 'utf8',
-    maxBuffer: 128 * 1024 * 1024,
-    env: { ...process.env, NO_COLOR: '1' },
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, { cwd, env: { ...process.env, NO_COLOR: '1' } });
+    let tail = '';
+    const collect = (chunk: Buffer): void => {
+      const text = chunk.toString();
+      tail = `${tail}${text}`.slice(-64 * 1024);
+      if (verbose) process.stdout.write(text);
+    };
+    child.stdout?.on('data', collect);
+    child.stderr?.on('data', collect);
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolve(tail);
+        return;
+      }
+      const lines = drain(tail).split(/\r?\n/).slice(-30).join('\n');
+      reject(new Error(`ResourceFetcher failed (exit ${code}) args=${args.join(' ')}\n${lines}`));
+    });
   });
-  const output = `${res.stdout ?? ''}${res.stderr ?? ''}`;
-  if (verbose && output) process.stdout.write(output);
-  if (res.error) throw res.error;
-  if (res.status !== 0) {
-    const tail = drain(output).split(/\r?\n/).slice(-30).join('\n');
-    throw new Error(`ResourceFetcher failed (exit ${res.status}) args=${args.join(' ')}\n${tail}`);
-  }
-  return output;
 }
 
 /** 抓取器基础参数 */
@@ -168,21 +174,21 @@ function detectOrphanPlans(
 }
 
 /** 回退合并：下载本体与有效补丁后在本地应用 bsdiff */
-function mergeOrphanPlans(
+async function mergeOrphanPlans(
   bin: string,
   cwd: string,
   cfg: Config,
   platform: string,
   plans: Map<string, OrphanPlan>,
   verbose: boolean,
-): void {
+): Promise<void> {
   const patterns: string[] = [`(?:^${escapeRegex(`ss_${platform}.mani`)}$)`];
   for (const plan of plans.values()) {
     if (plan.base) patterns.push(`(?:^${escapeRegex(plan.base.fileName)}$)`);
     for (const step of plan.steps) patterns.push(`(?:^${escapeRegex(step.name)}$)`);
   }
   info(`${platform}: ${plans.size} file(s) fallback merge (manifest has patch outside wave records)`);
-  runFetcher(bin, metaArgs(cfg.sourceRegion, platform, patterns, true), cwd, verbose);
+  await runFetcher(bin, metaArgs(cfg.sourceRegion, platform, patterns, true), cwd, verbose);
 
   const metadataDir = path.join(cwd, 'output', 'Metadata', cfg.sourceRegion, platform);
   const outDir = path.join(cwd, 'output', 'Uncensor', 'Resource', cfg.sourceRegion, platform);
@@ -211,14 +217,14 @@ function mergeOrphanPlans(
 }
 
 /** 抓取单个区服和平台的清单与元数据 */
-export function prepareRegionPlatform(
+export async function prepareRegionPlatform(
   bin: string,
   root: string,
   cfg: Config,
   region: string,
   platform: string,
   verbose: boolean,
-): PreparedRegion {
+): Promise<PreparedRegion> {
   const cwd = path.join(root, cfg.workDir, 'res_meta', region, platform);
   const patterns = [
     `(?:^${escapeRegex(`${platform}.unity3d`)}$)`,
@@ -228,7 +234,7 @@ export function prepareRegionPlatform(
     `(?:^p_\\d+_[a-z]+\\.${escapeRegex(`ss_${platform}.mani`)}$)`,
   ];
   step(`${region} ${platform}: syncing manifest, graph bundle and res_meta`);
-  runFetcher(bin, metaArgs(region, platform, patterns, true), cwd, verbose);
+  await runFetcher(bin, metaArgs(region, platform, patterns, true), cwd, verbose);
   const out = path.join(cwd, 'output');
   const metadataDir = path.join(out, 'Metadata', region, platform);
   const unpackDir = path.join(out, 'Unpack', region, platform);
@@ -248,14 +254,14 @@ export function prepareRegionPlatform(
 }
 
 /** 下载计划内的 bundle 到工作目录（uncensor 自定义名单，自动合并补丁链） */
-export function downloadPlatform(
+export async function downloadPlatform(
   bin: string,
   root: string,
   cfg: Config,
   platform: string,
   files: string[],
   verbose: boolean,
-): DownloadResult {
+): Promise<DownloadResult> {
   const cwd = path.join(root, cfg.workDir, 'res_data', platform);
   fs.mkdirSync(cwd, { recursive: true });
   info(`${platform}: ${files.length} bundle(s) via uncensor custom list`);
@@ -271,7 +277,7 @@ export function downloadPlatform(
       'utf8',
     );
 
-    runFetcher(
+    await runFetcher(
       bin,
       [
         '-s',
@@ -292,7 +298,7 @@ export function downloadPlatform(
     );
   }
 
-  mergeOrphanPlans(bin, cwd, cfg, platform, orphanPlans, verbose);
+  await mergeOrphanPlans(bin, cwd, cfg, platform, orphanPlans, verbose);
 
   const unpackDir = path.join(cwd, 'output', 'Uncensor', 'Resource', cfg.sourceRegion, platform);
   if (!fs.existsSync(unpackDir)) {
