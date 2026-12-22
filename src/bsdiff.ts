@@ -1,6 +1,29 @@
+import { spawnSync } from 'node:child_process';
+
 import pkg from 'seek-bzip';
 
 const bz2decode = (pkg as unknown as { decode: (data: Uint8Array) => Uint8Array }).decode;
+
+/** 用系统 bzip2 解码 seek-bzip 不支持的随机化块 */
+function bz2decodeSystem(data: Uint8Array): Buffer {
+  const res = spawnSync('bzip2', ['-dc'], {
+    input: Buffer.from(data),
+    maxBuffer: 1024 * 1024 * 1024,
+  });
+  if (res.error) throw res.error;
+  if (res.status !== 0) throw new Error(`bzip2 decode failed: ${res.stderr?.toString() ?? ''}`);
+  return res.stdout;
+}
+
+/** 同步解码 bzip2 块，失败时回退到系统 bzip2 */
+function decodeBlock(data: Uint8Array): Buffer {
+  try {
+    return Buffer.from(bz2decode(data));
+  } catch (error) {
+    if (/Obsolete|bzip format/i.test(String(error))) return bz2decodeSystem(data);
+    throw error;
+  }
+}
 
 /** 读取 off_t（sign-magnitude 编码） */
 function readOff(buf: Uint8Array, offset: number): number {
@@ -17,9 +40,9 @@ export function bspatch(oldBuf: Uint8Array, patch: Uint8Array): Buffer {
   const ctrlLen = readOff(patch, 8);
   const diffLen = readOff(patch, 16);
   const newSize = readOff(patch, 24);
-  const ctrl = Buffer.from(bz2decode(patch.subarray(32, 32 + ctrlLen)));
-  const diff = Buffer.from(bz2decode(patch.subarray(32 + ctrlLen, 32 + ctrlLen + diffLen)));
-  const extra = Buffer.from(bz2decode(patch.subarray(32 + ctrlLen + diffLen)));
+  const ctrl = decodeBlock(patch.subarray(32, 32 + ctrlLen));
+  const diff = decodeBlock(patch.subarray(32 + ctrlLen, 32 + ctrlLen + diffLen));
+  const extra = decodeBlock(patch.subarray(32 + ctrlLen + diffLen));
   const out = Buffer.alloc(newSize);
   let cp = 0;
   let dp = 0;
