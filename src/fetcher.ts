@@ -45,7 +45,7 @@ function metaArgs(region: string, platform: string, patterns: string[], noMerge 
     `TASK.CLIENT.REGISTRY.RES_PATTERNS=[${patterns.join(',')}]`,
     'client',
     '--log_level',
-    'info',
+    'debug',
   ];
 }
 
@@ -285,7 +285,7 @@ export function downloadPlatform(
         '-m',
         'false',
         '--log_level',
-        'info',
+        'debug',
       ],
       cwd,
       verbose,
