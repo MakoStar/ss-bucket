@@ -2,11 +2,6 @@ name: Run
 
 on:
   workflow_dispatch:
-    inputs:
-      platforms:
-        description: Comma separated platforms
-        required: false
-        default: win,and,ios
 
 permissions:
   contents: write
@@ -19,14 +14,18 @@ env:
   NODE_OPTIONS: --max-old-space-size=4096
 
 jobs:
-  run:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [win, and, ios]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -36,17 +35,7 @@ jobs:
       - name: Run pipeline
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm run pipeline --platforms "${{ inputs.platforms || 'win,and,ios' }}" --verbose
-
-      - name: Commit manifests
-        run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add work/*_manifest.json work/index.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update manifest"
-            git push
-          fi
+        run: pnpm run pipeline --platforms "${{ matrix.platform }}" --verbose
 
       - name: Upload to Cloudflare R2
         env:
@@ -62,7 +51,7 @@ jobs:
           aws configure set default.s3.multipart_chunksize 100MB
           for attempt in 1 2 3 4 5; do
             echo "sync attempt ${attempt}"
-            if aws s3 sync output/res "s3://${{ secrets.R2_BUCKET }}/res" \
+            if aws s3 sync "output/res/${{ matrix.platform }}" "s3://${{ secrets.R2_BUCKET }}/res/${{ matrix.platform }}" \
               --endpoint-url "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
               --region auto \
               --delete \
@@ -73,3 +62,37 @@ jobs:
           done
           echo "upload failed after retries"
           exit 1
+
+      - name: Upload manifest artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: manifest-${{ matrix.platform }}
+          path: work/${{ matrix.platform }}_manifest.json
+          if-no-files-found: error
+
+  finalize:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Download manifests
+        uses: actions/download-artifact@v8.0.2
+        with:
+          path: work
+          pattern: manifest-*
+          merge-multiple: true
+
+      - name: Merge index
+        run: node scripts/merge-index.mjs
+
+      - name: Commit manifests
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add work/*_manifest.json work/index.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update manifest"
+            git push
+          fi
