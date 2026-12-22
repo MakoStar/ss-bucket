@@ -1,0 +1,35 @@
+name: Sync index
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [sync-index]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ss-bucket-sync-index
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Merge index
+        run: |
+          git pull origin main
+          node scripts/merge-index.mjs
+
+      - name: Commit index
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add work/index.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update manifest index"
+            git pull --rebase origin main
+            git push
+          fi

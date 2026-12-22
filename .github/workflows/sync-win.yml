@@ -1,0 +1,78 @@
+name: Sync win
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [sync-win]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ss-bucket-sync-win
+  cancel-in-progress: false
+
+env:
+  NODE_OPTIONS: --max-old-space-size=4096
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: pnpm/action-setup@v6.1.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run pipeline
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm run pipeline --platforms win --verbose
+
+      - name: Upload to Cloudflare R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_MAX_ATTEMPTS: '10'
+          AWS_RETRY_MODE: adaptive
+          AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+        run: |
+          aws configure set default.s3.max_concurrent_requests 4
+          aws configure set default.s3.multipart_threshold 200MB
+          aws configure set default.s3.multipart_chunksize 100MB
+          for attempt in 1 2 3 4 5; do
+            echo "sync attempt ${attempt}"
+            if aws s3 sync "output/res/win" "s3://${{ secrets.R2_BUCKET }}/res/win" \
+              --endpoint-url "https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
+              --region auto \
+              --delete \
+              --no-progress; then
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "upload failed after retries"
+          exit 1
+
+      - name: Commit manifest
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add work/win_manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update win manifest"
+            git pull --rebase origin main
+            git push
+          fi
+
+      - name: Dispatch index merge
+        uses: peter-evans/repository-dispatch@v4.0.1
+        with:
+          event-type: sync-index
