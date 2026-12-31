@@ -39,8 +39,8 @@
     }
   },
   "stats": {
-    "targetTotal": 39503,
-    "sourceTotal": 39733,
+    "targetTotal": 39508,
+    "sourceTotal": 39738,
     "targetsMatched": 1828,
     "closureMembers": 1855,
     "skipSame": 1701,
