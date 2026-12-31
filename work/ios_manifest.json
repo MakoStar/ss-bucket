@@ -39,14 +39,14 @@
     }
   },
   "stats": {
-    "targetTotal": 39501,
-    "sourceTotal": 39743,
+    "targetTotal": 39505,
+    "sourceTotal": 39746,
     "targetsMatched": 1828,
     "closureMembers": 1855,
     "skipSame": 1401,
     "skipNoSource": 11,
     "count": 443,
-    "bytes": 1473959589
+    "bytes": 1473959622
   },
   "items": [
     {
@@ -1300,9 +1300,9 @@
     {
       "name": "char_2d_16601",
       "file": "char_2d_16601.unity3d",
-      "hash": "b040e27914bd4e6916dbbd9237e54f18",
-      "size": 3401544,
-      "crc": 3794245014,
+      "hash": "2073765bb048e35a09b72258b24e06fb",
+      "size": 3401565,
+      "crc": 2649134848,
       "version": 0,
       "additionalPath": "",
       "reason": "target",
@@ -1972,9 +1972,9 @@
     {
       "name": "char_avg_2d_avg1_166",
       "file": "char_avg_2d_avg1_166.unity3d",
-      "hash": "48104066c803b184efb41a103202e443",
-      "size": 3125672,
-      "crc": 2584454184,
+      "hash": "3026bed5276e15ea9769754d2ea705c9",
+      "size": 3125684,
+      "crc": 307613642,
       "version": 0,
       "additionalPath": "",
       "reason": "target",
