@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T09:08:59.282Z",
+  "generatedAt": "2026-12-31T03:38:55.938Z",
   "targetRegion": "CN",
   "sourceRegion": "JP",
   "targetsRegex": "^(char_|npc_|disc_|ui_)",
@@ -9,7 +9,7 @@
       "overlay": "res/win/ss_win.mani",
       "count": 143,
       "bytes": 1627534463,
-      "sha256": "05bb2ff643436d836b742cc2e415dbc942d6315f3636b583072a44394c583336"
+      "sha256": "dbea0d8b3fddfda135869bb4f8e88698d2801c77284052c8a1e961e758474854"
     },
     "and": {
       "manifest": "work/and_manifest.json",
